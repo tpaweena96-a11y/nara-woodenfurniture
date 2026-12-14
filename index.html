@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการเอกสารธุรกิจ & บัญชี - NARA WOODENFURNITURE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .font-teak-brand {
+            font-family: "Book Antiqua", Palatino, "Palatino Linotype", "Bookman Old Style", Georgia, serif;
+            color: #7A4B2A;
+            letter-spacing: 0.04em;
+        }
+        .border-teak {
+            border-color: #7A4B2A;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 210mm;
+                min-height: 297mm;
+                padding: 15mm;
+                background: white;
+                box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center bg-[#F5EFEA] p-4 no-print">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-[#E2CCB5] p-8 space-y-6">
+            <div class="text-center border-b border-gray-200 pb-5">
+                <h1 class="text-2xl font-bold font-teak-brand">NARA WOODENFURNITURE</h1>
+                <p class="text-xs text-gray-500 mt-1">ระบบจัดการใบเสนอราคา เอกสารธุรกิจ และบัญชี</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">ชื่อผู้ใช้งาน (Username / Email)</label>
+                    <input type="email" id="login-username" required placeholder="กรอกอีเมลผู้ใช้งาน" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:outline-none focus:border-[#7A4B2A]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">รหัสผ่าน (Password)</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required placeholder="กรอกรหัสผ่าน" class="w-full border border-gray-300 rounded-lg p-2.5 pr-16 text-sm focus:outline-none focus:border-[#7A4B2A]">
+                        <button type="button" onclick="togglePasswordVisibility()" id="toggle-pwd-btn" class="absolute right-2.5 top-2.5 text-xs text-gray-500 hover:text-gray-800">แสดง</button>
+                    </div>
+                </div>
+
+                <p id="login-error" class="text-xs text-red-600 font-medium hidden">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</p>
+
+                <button type="submit" class="w-full bg-[#7A4B2A] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#5C361D] transition shadow">
+                    เข้าสู่ระบบ (Log In)
+                </button>
+            </form>
+
+            <div class="text-center text-[11px] text-gray-400 pt-2">
+                ศูนย์หัตถกรรมล้านริมคลอง อ.หางดง จ.เชียงใหม่
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER (Hidden until logged in) -->
+    <div id="app-wrapper" class="hidden">
+        <!-- Navbar -->
+        <nav class="bg-slate-900 text-white p-4 shadow-md no-print">
+            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+                <div class="flex items-center space-x-2">
+                    <span class="text-xl font-bold tracking-wide text-amber-400">NARA WOODENFURNITURE</span>
+                    <span class="text-sm text-gray-300 hidden sm:inline">| ระบบเอกสาร & บัญชี</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchTab('dashboard')" class="tab-btn px-3 py-2 rounded-lg bg-blue-600 text-sm font-medium hover:bg-blue-500" data-tab="dashboard">📊 ภาพรวม & บัญชี</button>
+                    <button onclick="switchTab('create-doc')" class="tab-btn px-3 py-2 rounded-lg bg-slate-800 text-sm font-medium hover:bg-slate-700" data-tab="create-doc">📝 สร้างเอกสาร</button>
+                    <button onclick="switchTab('customers')" class="tab-btn px-3 py-2 rounded-lg bg-slate-800 text-sm font-medium hover:bg-slate-700" data-tab="customers">👥 ฐานข้อมูลลูกค้า</button>
+                    <button onclick="switchTab('settings')" class="tab-btn px-3 py-2 rounded-lg bg-slate-800 text-sm font-medium hover:bg-slate-700" data-tab="settings">⚙️ ตั้งค่า & Google Drive</button>
+                    <button onclick="handleLogout()" class="px-3 py-2 rounded-lg bg-red-600/90 text-white text-sm font-medium hover:bg-red-700 ml-1">🚪 ออกจากระบบ</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-7xl mx-auto p-4 sm:p-6">
+
+            <!-- TAB 1: DASHBOARD & ACCOUNTING -->
+            <div id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Shop Overview Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-green-500">
+                        <p class="text-xs font-medium text-gray-500">รายรับรวมของร้าน</p>
+                        <p id="stat-paid" class="text-2xl font-bold text-green-600 mt-1">0.00 ฿</p>
+                        <p class="text-[11px] text-gray-400 mt-1">บิลชำระแล้ว + บัญชีรายรับ</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500">
+                        <p class="text-xs font-medium text-gray-500">รายจ่าย / ค่าใช้จ่ายรวม</p>
+                        <p id="stat-expense" class="text-2xl font-bold text-rose-600 mt-1">0.00 ฿</p>
+                        <p class="text-[11px] text-gray-400 mt-1">วัตถุดิบ ค่าแรง ค่าขนส่ง และอื่นๆ</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-[#7A4B2A]">
+                        <p class="text-xs font-medium text-gray-500">กำไร / ขาดทุนสุทธิ</p>
+                        <p id="stat-profit" class="text-2xl font-bold text-[#7A4B2A] mt-1">0.00 ฿</p>
+                        <p class="text-[11px] text-gray-400 mt-1">รายรับรวมหักค่าใช้จ่ายรวม</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-amber-500">
+                        <p class="text-xs font-medium text-gray-500">ยอดรอชำระ (<span id="stat-count">0</span> ฉบับ)</p>
+                        <p id="stat-unpaid" class="text-2xl font-bold text-amber-600 mt-1">0.00 ฿</p>
+                        <p class="text-[11px] text-gray-400 mt-1">ใบเสนอราคา / ใบแจ้งหนี้ค้างรับ</p>
+                    </div>
+                </div>
+
+                <!-- Category Breakdown Summary Tables -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Income by Category -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-emerald-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h2 class="text-base font-bold text-emerald-800">สรุปรายรับแยกตามหมวดหมู่</h2>
+                                <p class="text-xs text-gray-500">รวมเอกสารชำระแล้วและรายการรายรับที่บันทึก</p>
+                            </div>
+                            <span id="cat-income-total-badge" class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">0.00 ฿</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-emerald-50/70 text-emerald-900 border-b">
+                                        <th class="p-2.5">หมวดหมู่รายรับ</th>
+                                        <th class="p-2.5 text-center">รายการ</th>
+                                        <th class="p-2.5 text-right">สัดส่วน</th>
+                                        <th class="p-2.5 text-right">ยอดรวม (บาท)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="category-income-body" class="divide-y">
+                                    <!-- Rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Expense by Category -->
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-rose-100">
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h2 class="text-base font-bold text-rose-800">สรุปค่าใช้จ่าย / รายจ่ายแยกตามหมวดหมู่</h2>
+                                <p class="text-xs text-gray-500">แยกต้นทุนวัตถุดิบ ค่าแรง ค่าขนส่ง และค่าใช้จ่ายร้าน</p>
+                            </div>
+                            <span id="cat-expense-total-badge" class="text-xs font-bold bg-rose-50 text-rose-700 px-2.5 py-1 rounded-full">0.00 ฿</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                                <thead>
+                                    <tr class="bg-rose-50/70 text-rose-900 border-b">
+                                        <th class="p-2.5">หมวดหมู่ค่าใช้จ่าย</th>
+                                        <th class="p-2.5 text-center">รายการ</th>
+                                        <th class="p-2.5 text-right">สัดส่วน</th>
+                                        <th class="p-2.5 text-right">ยอดรวม (บาท)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="category-expense-body" class="divide-y">
+                                    <!-- Rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Income & Expense Ledger Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Add Ledger Form (Left 4 cols) -->
+                    <div class="lg:col-span-4 bg-white p-6 rounded-xl shadow-sm space-y-3 h-fit">
+                        <h2 class="text-lg font-bold border-b pb-2 text-[#7A4B2A]">บันทึกรายรับ - รายจ่าย / ค่าใช้จ่าย</h2>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">ประเภทรายการ</label>
+                                <select id="ledger-type" onchange="updateLedgerCategoryDefault()" class="w-full border rounded-lg p-2 text-sm">
+                                    <option value="expense">รายจ่าย / ค่าใช้จ่าย</option>
+                                    <option value="income">รายรับ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">วันที่</label>
+                                <input type="date" id="ledger-date" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">หมวดหมู่</label>
+                            <select id="ledger-category" class="w-full border rounded-lg p-2 text-sm">
+                                <option value="ค่าวัตถุดิบไม้ / อุปกรณ์">ค่าวัตถุดิบไม้ / อุปกรณ์</option>
+                                <option value="ค่าแรง / ค่าช่าง">ค่าแรง / ค่าช่าง</option>
+                                <option value="ค่าขนส่ง / จัดส่งสินค้า">ค่าขนส่ง / จัดส่งสินค้า</option>
+                                <option value="ค่าเช่า / ค่าน้ำ / ค่าไฟ">ค่าเช่า / ค่าน้ำ / ค่าไฟ</option>
+                                <option value="ค่าการตลาด / เบ็ดเตล็ด">ค่าการตลาด / เบ็ดเตล็ด</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">รายละเอียดรายการ</label>
+                            <input type="text" id="ledger-desc" placeholder="เช่น ค่าไม้สักแปรรูป ค่าขนส่งไปเชียงใหม่..." class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">จำนวนเงิน (บาท)</label>
+                            <input type="number" id="ledger-amount" step="0.01" min="0" placeholder="0.00" class="w-full border rounded-lg p-2 text-sm text-right font-semibold">
+                        </div>
+
+                        <button onclick="addLedgerEntry()" class="w-full bg-[#7A4B2A] text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-[#5C361D] transition shadow">
+                            + บันทึกรายการบัญชี
+                        </button>
+                    </div>
+
+                    <!-- Ledger Table (Right 8 cols) -->
+                    <div class="lg:col-span-8 bg-white p-6 rounded-xl shadow-sm">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold">สมุดบันทึกรายรับและค่าใช้จ่ายของร้าน</h2>
+                                <p class="text-xs text-gray-500">แสดงรายการรับ-จ่ายแยกตามหมวดหมู่เพื่อสรุปภาพรวมกิจการ</p>
+                            </div>
+                            <button onclick="exportLedgerCSV()" class="bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-rose-100">📥 โหลด CSV รายรับ-รายจ่าย</button>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-96 overflow-y-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-gray-100 text-gray-600 text-xs border-b sticky top-0">
+                                        <th class="p-2.5">วันที่</th>
+                                        <th class="p-2.5">ประเภท</th>
+                                        <th class="p-2.5">หมวดหมู่</th>
+                                        <th class="p-2.5">รายละเอียด</th>
+                                        <th class="p-2.5 text-right">จำนวนเงิน (บาท)</th>
+                                        <th class="p-2.5 text-center">ลบ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ledger-list" class="divide-y text-xs sm:text-sm">
+                                    <!-- Rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documents History Table -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold">ประวัติเอกสารใบเสนอราคา / ใบส่งของ / ใบเสร็จ</h2>
+                            <p id="sync-status-label" class="text-xs text-gray-500 mt-0.5">สถานะเชื่อมต่อ Google Drive: ยังไม่ได้ตั้งค่า URL (บันทึกในเครื่อง)</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="syncFromGoogleSheets()" class="bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-2 rounded-lg text-sm font-medium hover:bg-emerald-100">🔄 ดึงข้อมูลจาก Google Sheets</button>
+                            <button onclick="exportToCSV()" class="bg-amber-50 text-amber-800 border border-amber-300 px-3 py-2 rounded-lg text-sm font-medium hover:bg-amber-100">📥 โหลดไฟล์ CSV เอกสาร</button>
+                            <button onclick="switchTab('create-doc')" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700">+ ออกเอกสารใหม่</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-100 text-gray-600 text-sm border-b">
+                                    <th class="p-3">เลขที่เอกสาร</th>
+                                    <th class="p-3">ประเภท</th>
+                                    <th class="p-3">วันที่</th>
+                                    <th class="p-3">ลูกค้า</th>
+                                    <th class="p-3 text-right">ยอดสุทธิ (บาท)</th>
+                                    <th class="p-3 text-center">สถานะบัญชี</th>
+                                    <th class="p-3 text-center">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="doc-list" class="text-sm divide-y">
+                                <!-- Rendered by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: CREATE / VIEW DOCUMENT -->
+            <div id="tab-create-doc" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- Form Control (Left 5 cols) -->
+                    <div class="lg:col-span-5 bg-white p-6 rounded-xl shadow-sm space-y-4 no-print h-fit">
+                        <h2 class="text-lg font-bold border-b pb-2">ตั้งค่าข้อมูลเอกสาร</h2>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">ประเภทเอกสาร</label>
+                                <select id="doc-type" onchange="updateDocPreview()" class="w-full border rounded-lg p-2 text-sm">
+                                    <option value="ใบเสนอราคา (Quotation)">ใบเสนอราคา (Quotation)</option>
+                                    <option value="ใบส่งของ / ใบแจ้งหนี้ (Delivery Order / Invoice)">ใบส่งของ / ใบแจ้งหนี้</option>
+                                    <option value="ใบเสร็จรับเงิน / ใบกำกับภาษี (Receipt / Tax Invoice)">ใบเสร็จรับเงิน / ใบกำกับภาษี</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">เลขที่เอกสาร</label>
+                                <input type="text" id="doc-number" oninput="updateDocPreview()" class="w-full border rounded-lg p-2 text-sm" value="QT-2026001">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">วันที่ออกเอกสาร</label>
+                                <input type="date" id="doc-date" onchange="updateDocPreview()" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">สถานะการชำระเงิน</label>
+                                <select id="doc-status" class="w-full border rounded-lg p-2 text-sm">
+                                    <option value="รอชำระเงิน">รอชำระเงิน (Unpaid)</option>
+                                    <option value="ชำระแล้ว">ชำระแล้ว (Paid - ลงบัญชีรับ)</option>
+                                    <option value="อนุมัติแล้ว">อนุมัติแล้ว (สำหรับใบเสนอราคา)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">เลือกลูกค้าจากฐานข้อมูล</label>
+                            <select id="select-customer" onchange="fillCustomerData()" class="w-full border rounded-lg p-2 text-sm bg-blue-50">
+                                <option value="">-- เลือกลูกค้า หรือ พิมพ์ใหม่ด้านล่าง --</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-2 border-t pt-2">
+                            <input type="text" id="cust-name" oninput="updateDocPreview()" placeholder="ชื่อลูกค้า / บริษัท" class="w-full border rounded-lg p-2 text-sm">
+                            <input type="text" id="cust-tax" oninput="updateDocPreview()" placeholder="เลขประจำตัวผู้เสียภาษี (13 หลัก)" class="w-full border rounded-lg p-2 text-sm">
+                            <textarea id="cust-address" oninput="updateDocPreview()" placeholder="ที่อยู่ลูกค้า" rows="2" class="w-full border rounded-lg p-2 text-sm"></textarea>
+                        </div>
+
+                        <!-- Items -->
+                        <div class="border-t pt-2">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-semibold text-gray-600">รายการสินค้า / บริการ</label>
+                                <button onclick="addItemRow()" class="text-xs bg-slate-800 text-white px-2 py-1 rounded hover:bg-slate-700">+ เพิ่มรายการ</button>
+                            </div>
+                            <div id="items-form-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                                <!-- Dynamic Rows -->
+                            </div>
+                        </div>
+
+                        <!-- Tax & Deposit Settings -->
+                        <div class="border-t pt-3 space-y-2 text-sm">
+                            <div class="grid grid-cols-2 gap-3">
+                                <label class="flex items-center space-x-2">
+                                    <input type="checkbox" id="chk-vat" onchange="updateDocPreview()" checked class="rounded text-blue-600">
+                                    <span>คิด VAT 7%</span>
+                                </label>
+                                <div>
+                                    <select id="select-wht" onchange="updateDocPreview()" class="w-full border rounded p-1 text-xs">
+                                        <option value="0">ไม่มีหัก ณ ที่จ่าย</option>
+                                        <option value="1">หัก ณ ที่จ่าย 1% (ค่าขนส่ง)</option>
+                                        <option value="3">หัก ณ ที่จ่าย 3% (ค่าบริการ/สั่งทำ)</option>
+                                        <option value="5">หัก ณ ที่จ่าย 5% (ค่าเช่า)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <label class="flex items-center space-x-2 bg-amber-50 p-2 rounded border border-amber-200 cursor-pointer">
+                                <input type="checkbox" id="chk-deposit-50" onchange="updateDocPreview()" checked class="rounded text-amber-700">
+                                <span class="text-xs font-semibold text-amber-900">คำนวณชำระมัดจำ 50% ก่อนการดำเนินงาน</span>
+                            </label>
+                        </div>
+
+                        <!-- Bank Account for 50% Deposit -->
+                        <div class="border-t pt-3 space-y-2 bg-[#FAF5F0]/80 p-3 rounded-lg border border-[#E2CCB5]">
+                            <label class="block text-xs font-bold text-[#7A4B2A]">บัญชีธนาคารสำหรับรับโอนเงินมัดจำ 50%</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="text" id="doc-bank-name" oninput="updateDocPreview()" placeholder="ธนาคาร เช่น ธ.กสิกรไทย" class="w-full border rounded-lg p-2 text-xs bg-white">
+                                <input type="text" id="doc-bank-acc" oninput="updateDocPreview()" placeholder="เลขที่บัญชีธนาคาร" class="w-full border rounded-lg p-2 text-xs bg-white">
+                            </div>
+                            <input type="text" id="doc-bank-holder" oninput="updateDocPreview()" placeholder="ชื่อบัญชีรับโอน" class="w-full border rounded-lg p-2 text-xs bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">เงื่อนไขการชำระเงินและหมายเหตุ</label>
+                            <textarea id="doc-note" oninput="updateDocPreview()" rows="3" class="w-full border rounded-lg p-2 text-sm"></textarea>
+                        </div>
+
+                        <div class="flex space-x-2 pt-2">
+                            <button id="btn-save-doc" onclick="saveDocument()" class="flex-1 bg-green-600 text-white py-2.5 rounded-lg font-medium hover:bg-green-700 shadow">💾 บันทึก & ส่งเข้า Google Drive</button>
+                            <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2.5 rounded-lg font-medium hover:bg-blue-700 shadow">🖨️ พิมพ์ / PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Live A4 Preview (Right 7 cols) -->
+                    <div class="lg:col-span-7 flex justify-center">
+                        <div id="print-area" class="bg-white w-full max-w-[210mm] min-h-[297mm] p-8 sm:p-12 shadow-lg text-sm flex flex-col justify-between">
+                            <div>
+                                <!-- Header -->
+                                <div class="flex justify-between items-start border-b-2 border-teak pb-4 gap-4">
+                                    <div class="flex-1">
+                                        <h1 id="prev-shop-name" class="text-2xl font-bold font-teak-brand">NARA WOODENFURNITURE</h1>
+                                        <p id="prev-shop-address" class="text-xs text-gray-600 mt-1 whitespace-pre-line leading-relaxed"></p>
+                                        <p id="prev-shop-tax" class="text-xs text-gray-700 font-medium mt-1"></p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <h2 id="prev-doc-type" class="text-lg font-bold text-[#7A4B2A]">ใบเสนอราคา (Quotation)</h2>
+                                        <p class="text-xs mt-1"><span class="font-semibold">เลขที่:</span> <span id="prev-doc-number">QT-2026001</span></p>
+                                        <p class="text-xs"><span class="font-semibold">วันที่:</span> <span id="prev-doc-date">-</span></p>
+                                    </div>
+                                </div>
+
+                                <!-- Customer Info -->
+                                <div class="mt-4 bg-amber-50/40 p-3 rounded border border-amber-200/80">
+                                    <p class="text-xs font-bold text-[#7A4B2A] uppercase">ข้อมูลลูกค้า (Customer)</p>
+                                    <p id="prev-cust-name" class="font-bold text-gray-800 mt-1">-</p>
+                                    <p id="prev-cust-address" class="text-xs text-gray-600">-</p>
+                                    <p id="prev-cust-tax" class="text-xs text-gray-600">เลขประจำตัวผู้เสียภาษี: -</p>
+                                </div>
+
+                                <!-- Items Table -->
+                                <table class="w-full mt-6 border-collapse border border-gray-300 text-xs">
+                                    <thead>
+                                        <tr class="bg-[#F5EFEA] text-[#5C361D]">
+                                            <th class="border border-gray-300 p-2 w-12 text-center">ลำดับ</th>
+                                            <th class="border border-gray-300 p-2 text-left">รายการสินค้า / บริการ</th>
+                                            <th class="border border-gray-300 p-2 w-20 text-right">จำนวน</th>
+                                            <th class="border border-gray-300 p-2 w-24 text-right">ราคา/หน่วย</th>
+                                            <th class="border border-gray-300 p-2 w-28 text-right">จำนวนเงิน</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="prev-items-body">
+                                        <!-- Rendered by JS -->
+                                    </tbody>
+                                </table>
+
+                                <!-- Totals -->
+                                <div class="flex justify-end mt-4">
+                                    <div class="w-80 space-y-1 text-xs">
+                                        <div class="flex justify-between">
+                                            <span>รวมเป็นเงิน:</span>
+                                            <span id="prev-subtotal" class="font-semibold">0.00</span>
+                                        </div>
+                                        <div id="prev-vat-row" class="flex justify-between">
+                                            <span>ภาษีมูลค่าเพิ่ม (VAT 7%):</span>
+                                            <span id="prev-vat">0.00</span>
+                                        </div>
+                                        <div class="flex justify-between border-t border-gray-300 pt-1 text-sm font-bold text-gray-900">
+                                            <span>จำนวนเงินรวมทั้งสิ้น:</span>
+                                            <span id="prev-grandtotal">0.00</span>
+                                        </div>
+                                        <div id="prev-wht-row" class="flex justify-between text-red-600 hidden">
+                                            <span id="prev-wht-label">หัก ณ ที่จ่าย (3%):</span>
+                                            <span id="prev-wht">0.00</span>
+                                        </div>
+                                        <div id="prev-net-row" class="flex justify-between border-t border-gray-400 pt-1 font-bold text-gray-900 hidden">
+                                            <span>ยอดชำระสุทธิ:</span>
+                                            <span id="prev-nettotal">0.00</span>
+                                        </div>
+                                        <div id="prev-deposit-box" class="mt-2 p-2.5 rounded bg-[#FAF5F0] border border-[#C8A27A] space-y-1.5">
+                                            <div class="flex justify-between font-bold text-[#7A4B2A] gap-2">
+                                                <span>ชำระมัดจำ 50% ก่อนการดำเนินงาน:</span>
+                                                <span id="prev-deposit-amount" class="shrink-0">0.00 ฿</span>
+                                            </div>
+                                            <div class="flex justify-between font-semibold text-gray-800 border-t border-[#E2CCB5] pt-1.5 gap-2">
+                                                <span>คงเหลือชำระทั้งสิ้น ณ วันที่ได้รับสินค้า (บาท):</span>
+                                                <span id="prev-balance-amount" class="shrink-0 font-bold text-[#5C361D]">0.00</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Payment Terms & Note -->
+                                <div class="mt-6 p-3 rounded border border-gray-200 bg-gray-50/70 text-xs text-gray-700 space-y-1">
+                                    <p class="font-bold text-[#7A4B2A]">เงื่อนไขการชำระเงินและหมายเหตุ (Payment Terms & Remarks):</p>
+                                    <p id="prev-deposit-terms" class="font-semibold text-[#5C361D] leading-relaxed whitespace-pre-line"></p>
+                                    <p id="prev-bank-info" class="text-gray-800 font-medium leading-relaxed"></p>
+                                    <p id="prev-note" class="whitespace-pre-line text-gray-600">-</p>
+                                </div>
+                            </div>
+
+                            <!-- Signatures -->
+                            <div class="grid grid-cols-3 gap-4 mt-10 pt-6 text-center text-xs">
+                                <div>
+                                    <div class="border-b border-gray-400 w-3/4 mx-auto mb-2 h-8"></div>
+                                    <p>ผู้รับสินค้า / ผู้สั่งซื้อ</p>
+                                    <p class="text-gray-400 mt-1">วันที่ ____/____/____</p>
+                                </div>
+                                <div>
+                                    <div class="border-b border-gray-400 w-3/4 mx-auto mb-2 h-8"></div>
+                                    <p>ผู้ส่งสินค้า / ผู้รับเงิน</p>
+                                    <p class="text-gray-400 mt-1">วันที่ ____/____/____</p>
+                                </div>
+                                <div>
+                                    <div class="border-b border-gray-400 w-3/4 mx-auto mb-2 h-8"></div>
+                                    <p class="font-teak-brand font-bold">NARA WOODENFURNITURE</p>
+                                    <p class="text-gray-500 text-[11px]">ผู้อนุมัติ / วันที่ ____/____/____</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 3: CUSTOMERS DATABASE -->
+            <div id="tab-customers" class="tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm space-y-3 h-fit">
+                        <h2 class="text-lg font-bold border-b pb-2">เพิ่มข้อมูลลูกค้าใหม่</h2>
+                        <input type="text" id="new-cust-name" placeholder="ชื่อลูกค้า / ชื่อบริษัท *" class="w-full border rounded-lg p-2 text-sm">
+                        <input type="text" id="new-cust-tax" placeholder="เลขประจำตัวผู้เสียภาษี" class="w-full border rounded-lg p-2 text-sm">
+                        <input type="text" id="new-cust-phone" placeholder="เบอร์โทรศัพท์ติดต่อ" class="w-full border rounded-lg p-2 text-sm">
+                        <textarea id="new-cust-address" placeholder="ที่อยู่สำหรับออกใบกำกับภาษี/ส่งของ" rows="3" class="w-full border rounded-lg p-2 text-sm"></textarea>
+                        <button onclick="addCustomer()" class="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-blue-700">+ บันทึกข้อมูลลูกค้า</button>
+                    </div>
+
+                    <div class="md:col-span-2 bg-white p-6 rounded-xl shadow-sm">
+                        <h2 class="text-lg font-bold mb-4">รายชื่อลูกค้าในระบบ</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-gray-100 border-b">
+                                        <th class="p-3">ชื่อลูกค้า / บริษัท</th>
+                                        <th class="p-3">เลขผู้เสียภาษี</th>
+                                        <th class="p-3">เบอร์โทร</th>
+                                        <th class="p-3 text-center">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customer-table-body" class="divide-y">
+                                    <!-- Rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: SHOP SETTINGS & GOOGLE DRIVE SYNC -->
+            <div id="tab-settings" class="tab-content hidden max-w-2xl mx-auto space-y-6">
+                <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+                    <h2 class="text-lg font-bold border-b pb-2 text-emerald-800">☁️ เชื่อมต่อ Google Drive & Google Sheets</h2>
+                    <p class="text-xs text-gray-600 leading-relaxed">
+                        วางลิงก์ <strong>Web App URL</strong> ที่ได้จากการ Deploy Google Apps Script ในไฟล์ Google Sheets ของคุณ เพื่อให้ระบบบันทึกเอกสารและรายชื่อลูกค้าขึ้น Google Drive อัตโนมัติทุกครั้งที่กดบันทึก
+                    </p>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Google Apps Script Web App URL</label>
+                        <input type="url" id="set-gas-url" placeholder="https://script.google.com/macros/s/..." class="w-full border rounded-lg p-2 text-sm bg-emerald-50/40">
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="saveGasUrl()" class="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700">บันทึกการเชื่อมต่อ Drive</button>
+                        <button onclick="syncFromGoogleSheets()" class="bg-emerald-50 text-emerald-700 border border-emerald-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-100">ทดสอบดึงข้อมูลจาก Sheets</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+                    <h2 class="text-lg font-bold border-b pb-2">ตั้งค่าข้อมูลกิจการและบัญชีรับโอนมัดจำ 50%</h2>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อบริษัท / ชื่อร้านค้า</label>
+                        <input type="text" id="set-shop-name" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">ที่อยู่กิจการ (ภาษาไทย / ภาษาอังกฤษ)</label>
+                        <textarea id="set-shop-address" rows="3" class="w-full border rounded-lg p-2 text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">เบอร์ติดต่อ & เลขประจำตัวผู้เสียภาษี</label>
+                        <input type="text" id="set-shop-tax" class="w-full border rounded-lg p-2 text-sm">
+                    </div>
+                    <div class="border-t pt-3 space-y-2">
+                        <label class="block text-xs font-bold text-[#7A4B2A]">บัญชีธนาคารเริ่มต้นสำหรับรับโอนเงินมัดจำ 50%</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">ธนาคาร</label>
+                                <input type="text" id="set-bank-name" placeholder="เช่น ธนาคารกสิกรไทย (KBANK)" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">เลขที่บัญชีธนาคาร</label>
+                                <input type="text" id="set-bank-acc" placeholder="เช่น 000-0-00000-0" class="w-full border rounded-lg p-2 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">ชื่อบัญชี</label>
+                            <input type="text" id="set-bank-holder" placeholder="ชื่อบัญชีสำหรับรับโอนเงินมัดจำ" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="saveShopSettings()" class="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">บันทึกการตั้งค่า</button>
+                        <button onclick="resetShopSettings()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-300">รีเซ็ตเป็นค่าเริ่มต้นร้าน NARA</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Auth Credentials
+        const AUTH_USER = 'tpaweena96@gmail.com';
+        const AUTH_PASS = 'qazwsx@1234';
+        const SESSION_KEY = 'nara_auth_logged_in';
+
+        function checkAuthStatus() {
+            const isLoggedIn = sessionStorage.getItem(SESSION_KEY) === 'true';
+            if (isLoggedIn) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-wrapper').classList.remove('hidden');
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-wrapper').classList.add('hidden');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('login-username').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+
+            if (user === AUTH_USER && pass === AUTH_PASS) {
+                sessionStorage.setItem(SESSION_KEY, 'true');
+                errEl.classList.add('hidden');
+                document.getElementById('login-password').value = '';
+                checkAuthStatus();
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            if (!confirm('ต้องการออกจากระบบใช่หรือไม่?')) return;
+            sessionStorage.removeItem(SESSION_KEY);
+            checkAuthStatus();
+        }
+
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('login-password');
+            const btn = document.getElementById('toggle-pwd-btn');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                btn.innerText = 'ซ่อน';
+            } else {
+                pwdInput.type = 'password';
+                btn.innerText = 'แสดง';
+            }
+        }
+
+        // App Default Info
+        const defaultShopInfo = {
+            name: 'NARA WOODENFURNITURE',
+            address: 'ศูนย์หัตถกรรมล้านริมคลอง 9/14 ตำบลบ้านแหวน อำเภอหางดง จังหวัดเชียงใหม่ 50230\nLan Rim Khlong Handicraft Center, 9/14 Ban Waen, Hang Dong, Chiang Mai 50230',
+            tax: 'โทร / Tel: 097-942-8826',
+            bankName: '',
+            bankAcc: '',
+            bankHolder: ''
+        };
+
+        const defaultPaymentNote = 'เริ่มดำเนินการผลิตทันทีหลังจากได้รับหลักฐานการชำระเงินมัดจำ';
+
+        let shopInfo = { ...defaultShopInfo, ...(JSON.parse(localStorage.getItem('sb_shop_nara_v4')) || {}) };
+        let gasUrl = localStorage.getItem('sb_gas_url_nara') || '';
+        let customers = JSON.parse(localStorage.getItem('sb_customers')) || [
+            { id: 1, name: 'บริษัท ลูกค้าตัวอย่าง จำกัด (สำนักงานใหญ่)', tax: '0105559876543', phone: '081-234-5678', address: '99 อาคารสาทรซิตี้ ถนนสาทรใต้ กรุงเทพฯ 10120' }
+        ];
+        let documents = JSON.parse(localStorage.getItem('sb_documents')) || [];
+        let ledgerEntries = JSON.parse(localStorage.getItem('sb_ledger_nara')) || [];
+        let currentItems = [{ desc: 'โต๊ะไม้สักแท้ ขนาด 120x60 ซม. เคลือบด้าน', qty: 1, price: 8500 }];
+
+        window.onload = () => {
+            checkAuthStatus();
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('doc-date').value = today;
+            document.getElementById('ledger-date').value = today;
+            document.getElementById('doc-note').value = defaultPaymentNote;
+            document.getElementById('doc-bank-name').value = shopInfo.bankName || '';
+            document.getElementById('doc-bank-acc').value = shopInfo.bankAcc || '';
+            document.getElementById('doc-bank-holder').value = shopInfo.bankHolder || '';
+            document.getElementById('set-gas-url').value = gasUrl;
+            updateSyncStatusUI();
+            loadShopSettings();
+            renderCustomerOptions();
+            renderCustomerTable();
+            renderItemInputs();
+            updateDocPreview();
+            renderDashboard();
+        };
+
+        function updateLedgerCategoryDefault() {
+            const type = document.getElementById('ledger-type').value;
+            const catSelect = document.getElementById('ledger-category');
+            if (type === 'income') {
+                catSelect.innerHTML = `
+                    <option value="รายรับจากการขายเฟอร์นิเจอร์">รายรับจากการขายเฟอร์นิเจอร์</option>
+                    <option value="เงินมัดจำลูกค้า">เงินมัดจำลูกค้า</option>
+                    <option value="ค่าบริการสั่งทำ / จัดส่ง">ค่าบริการสั่งทำ / จัดส่ง</option>
+                    <option value="รายรับอื่นๆ">รายรับอื่นๆ</option>
+                `;
+            } else {
+                catSelect.innerHTML = `
+                    <option value="ค่าวัตถุดิบไม้ / อุปกรณ์">ค่าวัตถุดิบไม้ / อุปกรณ์</option>
+                    <option value="ค่าแรง / ค่าช่าง">ค่าแรง / ค่าช่าง</option>
+                    <option value="ค่าขนส่ง / จัดส่งสินค้า">ค่าขนส่ง / จัดส่งสินค้า</option>
+                    <option value="ค่าเช่า / ค่าน้ำ / ค่าไฟ">ค่าเช่า / ค่าน้ำ / ค่าไฟ</option>
+                    <option value="ค่าการตลาด / เบ็ดเตล็ด">ค่าการตลาด / เบ็ดเตล็ด</option>
+                `;
+            }
+        }
+
+        async function addLedgerEntry() {
+            const type = document.getElementById('ledger-type').value;
+            const date = document.getElementById('ledger-date').value;
+            const category = document.getElementById('ledger-category').value;
+            const desc = document.getElementById('ledger-desc').value.trim();
+            const amount = parseFloat(document.getElementById('ledger-amount').value);
+
+            if (!date || !desc || isNaN(amount) || amount <= 0) {
+                return alert('กรุณากรอกวันที่ รายละเอียด และจำนวนเงินให้ถูกต้องครับ');
+            }
+
+            const entry = {
+                id: Date.now(),
+                type,
+                date,
+                category,
+                desc,
+                amount
+            };
+
+            ledgerEntries.unshift(entry);
+            localStorage.setItem('sb_ledger_nara', JSON.stringify(ledgerEntries));
+            await postToGoogleSheets({ action: 'saveLedger', ...entry });
+
+            document.getElementById('ledger-desc').value = '';
+            document.getElementById('ledger-amount').value = '';
+            renderDashboard();
+            alert('บันทึกรายการบัญชีเรียบร้อยแล้วครับ');
+        }
+
+        function deleteLedgerEntry(id) {
+            if (!confirm('ต้องการลบรายการบัญชีนี้ใช่หรือไม่?')) return;
+            ledgerEntries = ledgerEntries.filter(item => item.id !== id);
+            localStorage.setItem('sb_ledger_nara', JSON.stringify(ledgerEntries));
+            renderDashboard();
+        }
+
+        function exportLedgerCSV() {
+            if (ledgerEntries.length === 0) {
+                alert('ยังไม่มีรายการรายรับ-รายจ่ายสำหรับดาวน์โหลด');
+                return;
+            }
+            const headers = ['วันที่', 'ประเภท', 'หมวดหมู่', 'รายละเอียด', 'จำนวนเงิน (บาท)'];
+            const rows = ledgerEntries.map(e => [
+                e.date,
+                e.type === 'income' ? 'รายรับ' : 'รายจ่าย/ค่าใช้จ่าย',
+                e.category,
+                e.desc,
+                e.amount
+            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `NARA_WOODENFURNITURE_รายรับรายจ่าย_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        }
+
+        function updateSyncStatusUI() {
+            const label = document.getElementById('sync-status-label');
+            if (gasUrl) {
+                label.innerHTML = 'สถานะเชื่อมต่อ Google Drive: <span class="text-emerald-600 font-semibold">เชื่อมต่อ Google Sheets พร้อมซิงก์ข้อมูลอัตโนมัติ</span>';
+            } else {
+                label.innerHTML = 'สถานะเชื่อมต่อ Google Drive: <span class="text-amber-600">ยังไม่ได้วาง Web App URL (ตั้งค่าได้ที่แท็บ ⚙️ ตั้งค่า & Google Drive)</span>';
+            }
+        }
+
+        function saveGasUrl() {
+            gasUrl = document.getElementById('set-gas-url').value.trim();
+            localStorage.setItem('sb_gas_url_nara', gasUrl);
+            updateSyncStatusUI();
+            alert('บันทึกการเชื่อมต่อ Google Sheets เรียบร้อยแล้ว!');
+        }
+
+        async function postToGoogleSheets(payload) {
+            if (!gasUrl) return;
+            try {
+                await fetch(gasUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.error('Google Sheets Sync Error:', err);
+            }
+        }
+
+        async function syncFromGoogleSheets() {
+            if (!gasUrl) {
+                alert('กรุณาวาง Web App URL ของ Google Apps Script ในแท็บ "⚙️ ตั้งค่า & Google Drive" ก่อนครับ');
+                switchTab('settings');
+                return;
+            }
+            try {
+                const res = await fetch(gasUrl);
+                const data = await res.json();
+                if (data.customers && data.customers.length > 0) {
+                    data.customers.forEach(row => {
+                        if (row[0] && !customers.some(c => c.name === row[0])) {
+                            customers.push({
+                                id: Date.now() + Math.random(),
+                                name: row[0],
+                                tax: row[1] || '',
+                                phone: row[2] || '',
+                                address: row[3] || ''
+                            });
+                        }
+                    });
+                    localStorage.setItem('sb_customers', JSON.stringify(customers));
+                    renderCustomerTable();
+                    renderCustomerOptions();
+                }
+                alert('ดึงข้อมูลจาก Google Sheets บน Google Drive เรียบร้อยแล้ว!');
+                renderDashboard();
+            } catch (err) {
+                alert('ไม่สามารถดึงข้อมูลได้ กรุณาตรวจสอบว่าตั้งค่าสิทธิ์เข้าถึง Web App เป็น "ทุกคน (Anyone)" แล้ว');
+            }
+        }
+
+        function exportToCSV() {
+            if (documents.length === 0) {
+                alert('ยังไม่มีข้อมูลเอกสารสำหรับดาวน์โหลด');
+                return;
+            }
+            const headers = [
+                'เลขที่เอกสาร', 'ประเภทเอกสาร', 'วันที่', 'ชื่อลูกค้า', 'เลขผู้เสียภาษี',
+                'ที่อยู่ลูกค้า', 'รายการสินค้า', 'ยอดสุทธิ (บาท)', 'ชำระมัดจำ 50% (บาท)',
+                'คงเหลือชำระทั้งสิ้น ณ วันที่ได้รับสินค้า (บาท)', 'ธนาคารรับโอนมัดจำ',
+                'เลขที่บัญชีธนาคาร', 'ชื่อบัญชีรับโอน', 'สถานะบัญชี', 'หมายเหตุ'
+            ];
+            const rows = documents.map(d => {
+                const itemsStr = (d.items || []).map(i => `${i.desc} (${i.qty}x${i.price})`).join(' | ');
+                return [
+                    d.number, d.type, d.date, d.custName, d.custTax || '',
+                    (d.custAddress || '').replace(/\n/g, ' '), itemsStr,
+                    d.netTotal || 0, d.deposit50 || 0, d.balance50 || 0,
+                    d.bankName || '', d.bankAcc || '', d.bankHolder || '',
+                    d.status, (d.note || '').replace(/\n/g, ' ')
+                ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `NARA_WOODENFURNITURE_บัญชีเอกสาร_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if(btn.dataset.tab === tabId) {
+                    btn.classList.replace('bg-slate-800', 'bg-blue-600');
+                } else {
+                    btn.classList.replace('bg-blue-600', 'bg-slate-800');
+                }
+            });
+            if(tabId === 'dashboard') renderDashboard();
+        }
+
+        function loadShopSettings() {
+            document.getElementById('set-shop-name').value = shopInfo.name;
+            document.getElementById('set-shop-address').value = shopInfo.address;
+            document.getElementById('set-shop-tax').value = shopInfo.tax;
+            document.getElementById('set-bank-name').value = shopInfo.bankName || '';
+            document.getElementById('set-bank-acc').value = shopInfo.bankAcc || '';
+            document.getElementById('set-bank-holder').value = shopInfo.bankHolder || '';
+            
+            document.getElementById('prev-shop-name').innerText = shopInfo.name;
+            document.getElementById('prev-shop-address').innerText = shopInfo.address;
+            document.getElementById('prev-shop-tax').innerText = shopInfo.tax;
+        }
+
+        function saveShopSettings() {
+            shopInfo = {
+                name: document.getElementById('set-shop-name').value,
+                address: document.getElementById('set-shop-address').value,
+                tax: document.getElementById('set-shop-tax').value,
+                bankName: document.getElementById('set-bank-name').value.trim(),
+                bankAcc: document.getElementById('set-bank-acc').value.trim(),
+                bankHolder: document.getElementById('set-bank-holder').value.trim()
+            };
+            localStorage.setItem('sb_shop_nara_v4', JSON.stringify(shopInfo));
+            document.getElementById('doc-bank-name').value = shopInfo.bankName;
+            document.getElementById('doc-bank-acc').value = shopInfo.bankAcc;
+            document.getElementById('doc-bank-holder').value = shopInfo.bankHolder;
+            loadShopSettings();
+            updateDocPreview();
+            alert('บันทึกข้อมูลร้านค้าและบัญชีรับโอนมัดจำเรียบร้อยแล้ว');
+        }
+
+        function resetShopSettings() {
+            shopInfo = { ...defaultShopInfo };
+            localStorage.setItem('sb_shop_nara_v4', JSON.stringify(shopInfo));
+            document.getElementById('doc-bank-name').value = '';
+            document.getElementById('doc-bank-acc').value = '';
+            document.getElementById('doc-bank-holder').value = '';
+            loadShopSettings();
+            updateDocPreview();
+            alert('รีเซ็ตข้อมูลหัวบิลเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
+        }
+
+        async function addCustomer() {
+            const name = document.getElementById('new-cust-name').value.trim();
+            if(!name) return alert('กรุณาระบุชื่อลูกค้า');
+            const newCust = {
+                id: Date.now(),
+                name,
+                tax: document.getElementById('new-cust-tax').value,
+                phone: document.getElementById('new-cust-phone').value,
+                address: document.getElementById('new-cust-address').value
+            };
+            customers.push(newCust);
+            localStorage.setItem('sb_customers', JSON.stringify(customers));
+            await postToGoogleSheets({ action: 'saveCustomer', ...newCust });
+
+            document.getElementById('new-cust-name').value = '';
+            document.getElementById('new-cust-tax').value = '';
+            document.getElementById('new-cust-phone').value = '';
+            document.getElementById('new-cust-address').value = '';
+            renderCustomerTable();
+            renderCustomerOptions();
+            alert(gasUrl ? 'เพิ่มลูกค้าและบันทึกเข้า Google Sheets เรียบร้อยแล้ว' : 'เพิ่มลูกค้าเรียบร้อยแล้ว');
+        }
+
+        function deleteCustomer(id) {
+            if(!confirm('ยืนยันการลบข้อมูลลูกค้า?')) return;
+            customers = customers.filter(c => c.id !== id);
+            localStorage.setItem('sb_customers', JSON.stringify(customers));
+            renderCustomerTable();
+            renderCustomerOptions();
+        }
+
+        function renderCustomerTable() {
+            const tbody = document.getElementById('customer-table-body');
+            tbody.innerHTML = customers.map(c => `
+                <tr>
+                    <td class="p-3 font-medium">${c.name}<div class="text-xs text-gray-500">${c.address}</div></td>
+                    <td class="p-3">${c.tax || '-'}</td>
+                    <td class="p-3">${c.phone || '-'}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="deleteCustomer(${c.id})" class="text-red-500 hover:underline text-xs">ลบ</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderCustomerOptions() {
+            const select = document.getElementById('select-customer');
+            select.innerHTML = '<option value="">-- เลือกลูกค้าจากฐานข้อมูล --</option>' + 
+                customers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+
+        function fillCustomerData() {
+            const id = document.getElementById('select-customer').value;
+            const cust = customers.find(c => c.id == id);
+            if(cust) {
+                document.getElementById('cust-name').value = cust.name;
+                document.getElementById('cust-tax').value = cust.tax;
+                document.getElementById('cust-address').value = cust.address;
+                updateDocPreview();
+            }
+        }
+
+        function renderItemInputs() {
+            const container = document.getElementById('items-form-list');
+            container.innerHTML = currentItems.map((item, idx) => `
+                <div class="flex gap-1 items-center bg-gray-50 p-2 rounded border">
+                    <input type="text" placeholder="รายการ" value="${item.desc}" oninput="updateItem(${idx}, 'desc', this.value)" class="flex-1 border rounded p-1 text-xs">
+                    <input type="number" placeholder="จำนวน" value="${item.qty}" oninput="updateItem(${idx}, 'qty', this.value)" class="w-16 border rounded p-1 text-xs text-right">
+                    <input type="number" placeholder="ราคา" value="${item.price}" oninput="updateItem(${idx}, 'price', this.value)" class="w-24 border rounded p-1 text-xs text-right">
+                    <button onclick="removeItemRow(${idx})" class="text-red-500 px-1 font-bold">×</button>
+                </div>
+            `).join('');
+        }
+
+        function addItemRow() {
+            currentItems.push({ desc: '', qty: 1, price: 0 });
+            renderItemInputs();
+            updateDocPreview();
+        }
+
+        function removeItemRow(idx) {
+            if(currentItems.length === 1) return;
+            currentItems.splice(idx, 1);
+            renderItemInputs();
+            updateDocPreview();
+        }
+
+        function updateItem(idx, field, val) {
+            currentItems[idx][field] = field === 'desc' ? val : parseFloat(val) || 0;
+            updateDocPreview();
+        }
+
+        function formatMoney(num) {
+            return num.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateDocPreview() {
+            document.getElementById('prev-doc-type').innerText = document.getElementById('doc-type').value;
+            document.getElementById('prev-doc-number').innerText = document.getElementById('doc-number').value;
+            document.getElementById('prev-doc-date').innerText = document.getElementById('doc-date').value;
+            
+            document.getElementById('prev-cust-name').innerText = document.getElementById('cust-name').value || '-';
+            document.getElementById('prev-cust-address').innerText = document.getElementById('cust-address').value || '-';
+            document.getElementById('prev-cust-tax').innerText = 'เลขประจำตัวผู้เสียภาษี: ' + (document.getElementById('cust-tax').value || '-');
+            document.getElementById('prev-note').innerText = document.getElementById('doc-note').value || '-';
+
+            const bankName = document.getElementById('doc-bank-name').value.trim();
+            const bankAcc = document.getElementById('doc-bank-acc').value.trim();
+            const bankHolder = document.getElementById('doc-bank-holder').value.trim();
+            const bankEl = document.getElementById('prev-bank-info');
+            const bankParts = [];
+            if (bankName) bankParts.push(`ธนาคาร: ${bankName}`);
+            if (bankAcc) bankParts.push(`เลขที่บัญชี: ${bankAcc}`);
+            if (bankHolder) bankParts.push(`ชื่อบัญชี: ${bankHolder}`);
+            if (bankParts.length > 0) {
+                bankEl.classList.remove('hidden');
+                bankEl.innerText = `• ช่องทางรับโอนเงินมัดจำ 50% — ${bankParts.join(' | ')}`;
+            } else {
+                bankEl.classList.add('hidden');
+                bankEl.innerText = '';
+            }
+
+            let subtotal = 0;
+            const tbody = document.getElementById('prev-items-body');
+            tbody.innerHTML = currentItems.map((item, i) => {
+                const total = item.qty * item.price;
+                subtotal += total;
+                return `
+                    <tr>
+                        <td class="border border-gray-300 p-2 text-center">${i + 1}</td>
+                        <td class="border border-gray-300 p-2">${item.desc || '-'}</td>
+                        <td class="border border-gray-300 p-2 text-right">${item.qty}</td>
+                        <td class="border border-gray-300 p-2 text-right">${formatMoney(item.price)}</td>
+                        <td class="border border-gray-300 p-2 text-right">${formatMoney(total)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const hasVat = document.getElementById('chk-vat').checked;
+            const vat = hasVat ? subtotal * 0.07 : 0;
+            const grandTotal = subtotal + vat;
+
+            const whtRate = parseFloat(document.getElementById('select-wht').value);
+            const wht = subtotal * (whtRate / 100);
+            const netTotal = grandTotal - wht;
+
+            const hasDeposit50 = document.getElementById('chk-deposit-50').checked;
+            const deposit50 = hasDeposit50 ? netTotal * 0.5 : 0;
+            const balance50 = netTotal - deposit50;
+
+            document.getElementById('prev-subtotal').innerText = formatMoney(subtotal);
+            document.getElementById('prev-vat-row').style.display = hasVat ? 'flex' : 'none';
+            document.getElementById('prev-vat').innerText = formatMoney(vat);
+            document.getElementById('prev-grandtotal').innerText = formatMoney(grandTotal);
+
+            if(whtRate > 0) {
+                document.getElementById('prev-wht-row').classList.remove('hidden');
+                document.getElementById('prev-net-row').classList.remove('hidden');
+                document.getElementById('prev-wht-label').innerText = `หัก ณ ที่จ่าย (${whtRate}%):`;
+                document.getElementById('prev-wht').innerText = '-' + formatMoney(wht);
+                document.getElementById('prev-nettotal').innerText = formatMoney(netTotal);
+            } else {
+                document.getElementById('prev-wht-row').classList.add('hidden');
+                document.getElementById('prev-net-row').classList.add('hidden');
+            }
+
+            const depositBox = document.getElementById('prev-deposit-box');
+            const depositTerms = document.getElementById('prev-deposit-terms');
+            if (hasDeposit50) {
+                depositBox.classList.remove('hidden');
+                depositTerms.classList.remove('hidden');
+                document.getElementById('prev-deposit-amount').innerText = formatMoney(deposit50) + ' ฿';
+                document.getElementById('prev-balance-amount').innerText = formatMoney(balance50) + ' บาท';
+                depositTerms.innerText = `• ชำระมัดจำ 50% ก่อนการดำเนินงาน: ${formatMoney(deposit50)} บาท\n• คงเหลือชำระทั้งสิ้น ณ วันที่ได้รับสินค้า (บาท): ${formatMoney(balance50)} บาท`;
+            } else {
+                depositBox.classList.add('hidden');
+                depositTerms.classList.add('hidden');
+            }
+
+            return { subtotal, vat, grandTotal, wht, netTotal, hasDeposit50, deposit50, balance50, bankName, bankAcc, bankHolder };
+        }
+
+        async function saveDocument() {
+            const btn = document.getElementById('btn-save-doc');
+            btn.disabled = true;
+            btn.innerText = 'กำลังบันทึก...';
+
+            const totals = updateDocPreview();
+            const docData = {
+                id: Date.now(),
+                type: document.getElementById('doc-type').value,
+                number: document.getElementById('doc-number').value,
+                date: document.getElementById('doc-date').value,
+                status: document.getElementById('doc-status').value,
+                custName: document.getElementById('cust-name').value || 'ลูกค้าทั่วไป',
+                custTax: document.getElementById('cust-tax').value,
+                custAddress: document.getElementById('cust-address').value,
+                items: JSON.parse(JSON.stringify(currentItems)),
+                hasVat: document.getElementById('chk-vat').checked,
+                whtRate: document.getElementById('select-wht').value,
+                hasDeposit50: totals.hasDeposit50,
+                deposit50: totals.deposit50,
+                balance50: totals.balance50,
+                bankName: totals.bankName,
+                bankAcc: totals.bankAcc,
+                bankHolder: totals.bankHolder,
+                note: document.getElementById('doc-note').value,
+                netTotal: totals.netTotal
+            };
+
+            documents.unshift(docData);
+            localStorage.setItem('sb_documents', JSON.stringify(documents));
+            await postToGoogleSheets({ action: 'saveDocument', ...docData });
+
+            btn.disabled = false;
+            btn.innerText = '💾 บันทึก & ส่งเข้า Google Drive';
+            alert(gasUrl ? 'บันทึกเอกสารและส่งเข้า Google Sheets บน Google Drive เรียบร้อยแล้ว!' : 'บันทึกเอกสารเรียบร้อยแล้ว! (สามารถกดโหลด CSV หรือตั้งค่าเชื่อม Google Drive ได้)');
+            switchTab('dashboard');
+        }
+
+        function renderCategorySummaries(docPaid, docPaidCount) {
+            const incomeMap = {};
+            const expenseMap = {};
+
+            if (docPaid > 0 || docPaidCount > 0) {
+                incomeMap['รายรับจากการออกเอกสาร (ชำระแล้ว)'] = { amount: docPaid, count: docPaidCount };
+            }
+
+            ledgerEntries.forEach(entry => {
+                const cat = entry.category || (entry.type === 'income' ? 'รายรับอื่นๆ' : 'ค่าการตลาด / เบ็ดเตล็ด');
+                const amt = parseFloat(entry.amount) || 0;
+                if (entry.type === 'income') {
+                    if (!incomeMap[cat]) incomeMap[cat] = { amount: 0, count: 0 };
+                    incomeMap[cat].amount += amt;
+                    incomeMap[cat].count += 1;
+                } else {
+                    if (!expenseMap[cat]) expenseMap[cat] = { amount: 0, count: 0 };
+                    expenseMap[cat].amount += amt;
+                    expenseMap[cat].count += 1;
+                }
+            });
+
+            const incomeRows = Object.entries(incomeMap).sort((a, b) => b[1].amount - a[1].amount);
+            const expenseRows = Object.entries(expenseMap).sort((a, b) => b[1].amount - a[1].amount);
+
+            const totalCatIncome = incomeRows.reduce((sum, [, v]) => sum + v.amount, 0);
+            const totalCatExpense = expenseRows.reduce((sum, [, v]) => sum + v.amount, 0);
+
+            document.getElementById('cat-income-total-badge').innerText = formatMoney(totalCatIncome) + ' ฿';
+            document.getElementById('cat-expense-total-badge').innerText = formatMoney(totalCatExpense) + ' ฿';
+
+            const incBody = document.getElementById('category-income-body');
+            if (incomeRows.length === 0) {
+                incBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-400">ยังไม่มีข้อมูลรายรับแยกตามหมวดหมู่</td></tr>';
+            } else {
+                incBody.innerHTML = incomeRows.map(([cat, info]) => {
+                    const pct = totalCatIncome > 0 ? ((info.amount / totalCatIncome) * 100).toFixed(1) : '0.0';
+                    return `
+                        <tr class="hover:bg-emerald-50/30">
+                            <td class="p-2.5 font-medium text-gray-800">${cat}</td>
+                            <td class="p-2.5 text-center text-gray-600">${info.count}</td>
+                            <td class="p-2.5 text-right text-emerald-700 font-medium">${pct}%</td>
+                            <td class="p-2.5 text-right font-bold text-emerald-600">${formatMoney(info.amount)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const expBody = document.getElementById('category-expense-body');
+            if (expenseRows.length === 0) {
+                expBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-400">ยังไม่มีข้อมูลค่าใช้จ่ายแยกตามหมวดหมู่</td></tr>';
+            } else {
+                expBody.innerHTML = expenseRows.map(([cat, info]) => {
+                    const pct = totalCatExpense > 0 ? ((info.amount / totalCatExpense) * 100).toFixed(1) : '0.0';
+                    return `
+                        <tr class="hover:bg-rose-50/30">
+                            <td class="p-2.5 font-medium text-gray-800">${cat}</td>
+                            <td class="p-2.5 text-center text-gray-600">${info.count}</td>
+                            <td class="p-2.5 text-right text-rose-700 font-medium">${pct}%</td>
+                            <td class="p-2.5 text-right font-bold text-rose-600">${formatMoney(info.amount)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderDashboard() {
+            let docPaid = 0, docPaidCount = 0, docUnpaid = 0, extraIncome = 0, totalExpense = 0;
+
+            documents.forEach(d => {
+                if (d.status === 'ชำระแล้ว') {
+                    docPaid += (d.netTotal || 0);
+                    docPaidCount += 1;
+                } else if (d.status === 'รอชำระเงิน') {
+                    docUnpaid += (d.netTotal || 0);
+                }
+            });
+
+            ledgerEntries.forEach(entry => {
+                if (entry.type === 'income') extraIncome += (entry.amount || 0);
+                else totalExpense += (entry.amount || 0);
+            });
+
+            const totalIncome = docPaid + extraIncome;
+            const netProfit = totalIncome - totalExpense;
+
+            document.getElementById('stat-paid').innerText = formatMoney(totalIncome) + ' ฿';
+            document.getElementById('stat-expense').innerText = formatMoney(totalExpense) + ' ฿';
+
+            const profitEl = document.getElementById('stat-profit');
+            profitEl.innerText = (netProfit < 0 ? '-' : '') + formatMoney(Math.abs(netProfit)) + ' ฿';
+            profitEl.className = `text-2xl font-bold mt-1 ${netProfit >= 0 ? 'text-[#7A4B2A]' : 'text-red-600'}`;
+
+            document.getElementById('stat-unpaid').innerText = formatMoney(docUnpaid) + ' ฿';
+            document.getElementById('stat-count').innerText = documents.length;
+
+            renderCategorySummaries(docPaid, docPaidCount);
+
+            // Render Ledger Table
+            const ledgerTbody = document.getElementById('ledger-list');
+            if (ledgerEntries.length === 0) {
+                ledgerTbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">ยังไม่มีรายการบันทึกรายรับ-รายจ่ายในระบบ</td></tr>';
+            } else {
+                ledgerTbody.innerHTML = ledgerEntries.map(entry => {
+                    const isIncome = entry.type === 'income';
+                    const badge = isIncome
+                        ? '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">รายรับ</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800">รายจ่าย</span>';
+                    const amountText = (isIncome ? '+' : '-') + formatMoney(entry.amount);
+                    const amountColor = isIncome ? 'text-emerald-600' : 'text-rose-600';
+                    return `
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-2.5 whitespace-nowrap">${entry.date}</td>
+                            <td class="p-2.5 whitespace-nowrap">${badge}</td>
+                            <td class="p-2.5 text-gray-700">${entry.category}</td>
+                            <td class="p-2.5 font-medium text-gray-800">${entry.desc}</td>
+                            <td class="p-2.5 text-right font-semibold whitespace-nowrap ${amountColor}">${amountText}</td>
+                            <td class="p-2.5 text-center">
+                                <button onclick="deleteLedgerEntry(${entry.id})" class="text-red-500 hover:underline text-xs">ลบ</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Render Documents Table
+            const tbody = document.getElementById('doc-list');
+            if(documents.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">ยังไม่มีเอกสารในระบบ กด "+ ออกเอกสารใหม่" เพื่อเริ่มต้น</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = documents.map(d => {
+                const badgeColor = d.status === 'ชำระแล้ว' ? 'bg-green-100 text-green-800' : 
+                                   d.status === 'รอชำระเงิน' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800';
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 font-semibold text-blue-600">${d.number}</td>
+                        <td class="p-3 text-xs">${d.type.split(' ')[0]}</td>
+                        <td class="p-3">${d.date}</td>
+                        <td class="p-3">${d.custName}</td>
+                        <td class="p-3 text-right font-semibold">${formatMoney(d.netTotal)}</td>
+                        <td class="p-3 text-center">
+                            <span class="px-2 py-1 rounded-full text-xs font-medium ${badgeColor}">${d.status}</span>
+                        </td>
+                        <td class="p-3 text-center space-x-2">
+                            <button onclick="loadDocToView(${d.id})" class="text-blue-600 hover:underline text-xs">ดู/พิมพ์</button>
+                            <button onclick="convertDoc(${d.id})" class="text-purple-600 hover:underline text-xs">แปลงเอกสาร</button>
+                            <button onclick="deleteDoc(${d.id})" class="text-red-500 hover:underline text-xs">ลบ</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function loadDocToView(id) {
+            const d = documents.find(doc => doc.id === id);
+            if(!d) return;
+            document.getElementById('doc-type').value = d.type;
+            document.getElementById('doc-number').value = d.number;
+            document.getElementById('doc-date').value = d.date;
+            document.getElementById('doc-status').value = d.status;
+            document.getElementById('cust-name').value = d.custName;
+            document.getElementById('cust-tax').value = d.custTax;
+            document.getElementById('cust-address').value = d.custAddress;
+            document.getElementById('chk-vat').checked = d.hasVat;
+            document.getElementById('select-wht').value = d.whtRate;
+            document.getElementById('chk-deposit-50').checked = d.hasDeposit50 !== undefined ? d.hasDeposit50 : true;
+            document.getElementById('doc-bank-name').value = d.bankName || shopInfo.bankName || '';
+            document.getElementById('doc-bank-acc').value = d.bankAcc || shopInfo.bankAcc || '';
+            document.getElementById('doc-bank-holder').value = d.bankHolder || shopInfo.bankHolder || '';
+            document.getElementById('doc-note').value = d.note;
+            currentItems = JSON.parse(JSON.stringify(d.items));
+            
+            renderItemInputs();
+            updateDocPreview();
+            switchTab('create-doc');
+        }
+
+        function convertDoc(id) {
+            loadDocToView(id);
+            const currentType = document.getElementById('doc-type').value;
+            if(currentType.includes('ใบเสนอราคา')) {
+                document.getElementById('doc-type').value = 'ใบส่งของ / ใบแจ้งหนี้ (Delivery Order / Invoice)';
+                document.getElementById('doc-status').value = 'รอชำระเงิน';
+            } else {
+                document.getElementById('doc-type').value = 'ใบเสร็จรับเงิน / ใบกำกับภาษี (Receipt / Tax Invoice)';
+                document.getElementById('doc-status').value = 'ชำระแล้ว';
+            }
+            document.getElementById('doc-number').value = 'DOC-' + Math.floor(100000 + Math.random() * 900000);
+            updateDocPreview();
+            alert('คัดลอกข้อมูลและเปลี่ยนประเภทเอกสารเรียบร้อย ตรวจสอบเลขที่เอกสารแล้วกดบันทึกได้เลยครับ');
+        }
+
+        function deleteDoc(id) {
+            if(!confirm('ต้องการลบเอกสารนี้ใช่หรือไม่?')) return;
+            documents = documents.filter(d => d.id !== id);
+            localStorage.setItem('sb_documents', JSON.stringify(documents));
+            renderDashboard();
+        }
+    </script>
+</body>
+</html>
